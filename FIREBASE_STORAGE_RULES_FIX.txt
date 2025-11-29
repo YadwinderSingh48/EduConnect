@@ -1,0 +1,41 @@
+FIREBASE STORAGE RULES - FIX FOR ASSIGNMENT SUBMISSIONS
+
+Copy and paste this into Firebase Console > Storage > Rules:
+
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Materials - authenticated users can read, admins can write
+    match /materials/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && 
+                     firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    // Assignment submissions - FIXED VERSION
+    // Students can upload and read their own files
+    // Admins can read all files
+    match /assignments/{assignmentId}/{fileName} {
+      // Allow write (upload) for authenticated users with file size limit
+      allow write: if request.auth != null && 
+                     request.resource.size < 10 * 1024 * 1024; // 10MB limit
+      
+      // Allow read for authenticated users (students can read their own, admins can read all)
+      allow read: if request.auth != null;
+    }
+  }
+}
+
+INSTRUCTIONS:
+1. Go to Firebase Console: https://console.firebase.google.com/
+2. Select your project
+3. Click on "Storage" in the left sidebar
+4. Click on the "Rules" tab
+5. Replace the entire rules section with the code above
+6. Click "Publish" button
+7. Wait a few seconds for rules to propagate
+8. Try submitting an assignment again
+
+NOTE: This rule allows any authenticated user to read/write assignment files. 
+For production, you may want to add additional security checks, but this will fix the immediate issue.
+
